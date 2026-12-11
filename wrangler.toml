@@ -1,0 +1,14 @@
+# Cloudflare Pages ayarları (yayın aşamasında tamamlanacak)
+# Kurulum: npx wrangler d1 create velmora  → çıkan database_id'yi aşağıya yazın
+name = "velmora-terrace-royal"
+pages_build_output_dir = "."   # yayın fazında yalnızca herkese açık dosyaları içeren bir klasöre çevrilecek
+compatibility_date = "2026-12-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "velmora"
+database_id = "BURAYA-D1-KIMLIGI"
+
+# Gizli olmayan ayarlar. Gizli olanlar (RESEND_API_KEY, IP_TUZU) panelden "Secret" olarak girilir.
+[vars]
+PROJE_ADI = "Velmora Terrace Royal"

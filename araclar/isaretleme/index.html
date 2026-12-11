@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Daire işaretleme aracı</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/tokens.css">
+  <link rel="stylesheet" href="isaretleme.css">
+</head>
+<body>
+  <aside class="yan">
+    <header class="yan__bas">
+      <h1>Daire işaretleme</h1>
+      <p class="soluk" id="ilerleme"></p>
+      <div class="ilerleme"><i id="ilerleme-cubuk"></i></div>
+    </header>
+
+    <div class="yan__arac">
+      <input type="search" id="ara" placeholder="Daire ara" aria-label="Daire ara">
+      <select id="blok" aria-label="Blok"></select>
+      <label class="kutu"><input type="checkbox" id="sadece-bos"> Yalnızca çokgeni olmayanlar</label>
+    </div>
+    <div class="liste" id="liste" role="listbox" aria-label="Daireler"></div>
+
+    <section class="yan__secili" id="secili-kutu">
+      <h2 id="secili-ad">Daire seçilmedi</h2>
+      <p class="soluk" id="secili-bilgi">Listeden veya görselden bir daire seçin.</p>
+      <div class="dugmeler">
+        <button class="dugme" id="yeniden-ciz" disabled>Yeniden çiz</button>
+        <button class="dugme" id="sil" disabled>Çokgeni sil</button>
+      </div>
+      <div class="dugmeler">
+        <button class="dugme" id="sutun-doldur" disabled title="Aynı blok ve daire numarasındaki işaretli iki kat arasındaki katları ara değerlemeyle doldurur">Bu sütunda boş katları doldur</button>
+      </div>
+    </section>
+  </aside>
+
+  <main class="ana">
+    <div class="ust">
+      <div class="grup">
+        <label>Görsel
+          <select id="gorsel"><option value="gunduz">Gündüz</option><option value="gece">Gece</option></select>
+        </label>
+        <label class="kutu"><input type="checkbox" id="ust-uste"> Gece görselini üstüne bindir</label>
+        <label class="kutu"><input type="checkbox" id="gizle"> Çokgenleri gizle</label>
+        <label class="kutu" title="Yeni noktalar yakındaki köşelere yapışır. Geçici olarak kapatmak için Alt tuşunu basılı tutun"><input type="checkbox" id="yapis" checked> Köşelere yapış</label>
+        <label class="kutu" title="Bir çokgeni bitirince listedeki sıradaki işaretsiz daireye geçer"><input type="checkbox" id="ilerle" checked> Sonrakine geç</label>
+      </div>
+      <div class="grup">
+        <button class="dugme" id="geri-al" disabled title="Ctrl+Z">Geri al</button>
+        <button class="dugme" id="tumunu-doldur" title="Tüm bloklarda, işaretli iki kat arasındaki boş katları doldurur">Tüm boş katları doldur</button>
+        <button class="dugme" id="dikdortgen-cevir" title="Çokgeni olmayan dairelerin eski dikdörtgenlerini düzenlenebilir çokgene çevirir">Dikdörtgenleri çokgene çevir</button>
+        <button class="dugme dugme--ana" id="kaydet" disabled>Kaydet</button>
+      </div>
+    </div>
+
+    <div class="sahne" id="sahne">
+      <svg id="svg" xmlns="http://www.w3.org/2000/svg">
+        <image id="img-gunduz"/>
+        <image id="img-gece" opacity="0"/>
+        <g id="eski"></g>
+        <g id="cokgenler"></g>
+        <g id="taslak"></g>
+        <g id="tutamaclar"></g>
+      </svg>
+    </div>
+
+    <footer class="alt">
+      <span id="durum" role="status" aria-live="polite"></span>
+      <span class="soluk konum" id="konum" title="İmlecin sahne koordinatı (proje.js'teki konumlarla aynı birim)"></span>
+      <span class="soluk kisayol">
+        <kbd>Tık</kbd> nokta ekle · <kbd>Enter</kbd> bitir · <kbd>⌫</kbd> son noktayı sil · <kbd>Esc</kbd> vazgeç ·
+        köşeyi <kbd>sürükle</kbd> taşı · <kbd>Del</kbd> çokgeni sil · <kbd>tekerlek</kbd> yakınlaş ·
+        <kbd>boşluk</kbd>+sürükle kaydır · <kbd>0</kbd> sığdır · <kbd>Ctrl+Z</kbd> geri al
+      </span>
+    </footer>
+  </main>
+
+  <script src="/proje/proje.js"></script>
+  <script src="/proje/daireler.js"></script>
+  <script src="isaretleme.js" defer></script>
+</body>
+</html>

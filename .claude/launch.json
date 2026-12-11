@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "velmora",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["araclar/gelistirme-sunucusu.mjs", "5195"],
+      "port": 5195
+    }
+  ]
+}

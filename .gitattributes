@@ -1,0 +1,6 @@
+# Satır sonları her bilgisayarda LF kalsın
+* text=auto eol=lf
+*.webp binary
+*.jpg binary
+*.png binary
+*.mp4 binary

@@ -1,0 +1,23 @@
+# Cloudflare Pages güvenlik başlıkları (yayında otomatik uygulanır)
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+
+# Yönetim paneli: arama motorlarına kapalı, başka sitelerin içine gömülemez
+/yonetim/*
+  X-Robots-Tag: noindex, nofollow
+  X-Frame-Options: DENY
+  Referrer-Policy: no-referrer
+  Cache-Control: no-store
+
+# Önbellek: görseller 1 gün taze, sonra arka planda yenilenir (aynı adla değiştirilen görsel en geç 1 gün sonra görünür)
+/img/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
+# 360° kareleri: her hazırlıkta yeni bir klasöre yazılır (tur/<tarih>/), bu yüzden uzun süre saklanabilir
+/tur/*
+  Cache-Control: public, max-age=2592000
+
+# Ortak firma logoları ve drone videosu
+/proje/medya/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800

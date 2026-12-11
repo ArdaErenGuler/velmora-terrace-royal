@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="tr" data-sayfa-dili="tr" data-kok>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <!-- seo:basla · araclar/sayfa-hazirla.mjs yazar, elle düzenlemeyin -->
+  <base href="./">
+  <title>Velmora Terrace Royal · Daire Seçici</title>
+  <meta name="description" content="Velmora Terrace Royal, Antalya: interaktif daire seçici, güncel müsaitlik, kat planları ve 360° proje turu.">
+  <meta name="robots" content="noindex, nofollow"><!-- onizleme: true -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Velmora Terrace Royal">
+  <meta property="og:title" content="Velmora Terrace Royal · Daire Seçici">
+  <meta property="og:description" content="Velmora Terrace Royal, Antalya: interaktif daire seçici, güncel müsaitlik, kat planları ve 360° proje turu.">
+  <meta property="og:locale" content="tr_TR">
+  <meta property="og:locale:alternate" content="en_GB">
+  <meta property="og:locale:alternate" content="ru_RU">
+  <link rel="preload" as="image" href="img/d1.webp" fetchpriority="high">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"ApartmentComplex","name":"Velmora Terrace Royal","description":"Velmora Terrace Royal, Antalya: interaktif daire seçici, güncel müsaitlik, kat planları ve 360° proje turu.","address":{"@type":"PostalAddress","addressLocality":"Antalya","addressCountry":"TR","streetAddress":"Konyaaltı, Antalya"},"geo":{"@type":"GeoCoordinates","latitude":36.8641,"longitude":30.6345}}</script>
+  <!-- seo:bitis -->
+  <meta name="theme-color" content="#0f1115">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <!-- Cormorant Garamond + Manrope: ikisi de Türkçe ve Rusça (Kiril) karakterleri destekler -->
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <!-- Metinler js/i18n.js sözlüğünden gelir: data-i18n (metin), data-i18n-aria (aria-label), data-i18n-title (title).
+       HTML içindeki Türkçe metinler yalnızca yedek amaçlıdır. -->
+
+  <!-- ===== Sahne ===== -->
+  <main class="stage" id="stage" data-i18n-aria="stage.aria" aria-label="Proje cephe görünümü">
+    <div class="stage__scroller" id="scroller">
+      <svg class="scene" id="scene" viewBox="0 0 2400 1340" preserveAspectRatio="xMidYMid slice" role="img">
+        <g id="parallax">
+          <image id="img-day" x="0" y="0" width="2400" height="1340"/>
+          <image id="img-night" x="0" y="0" width="2400" height="1340" opacity="0"/>
+          <g id="units" class="units"></g>
+          <g id="tower-labels" class="tower-labels"></g>
+        </g>
+      </svg>
+    </div>
+    <canvas class="tour" id="tour" aria-hidden="true"></canvas>
+    <div class="aerial" id="aerial" hidden>
+      <div class="aerial__frame" id="aerial-frame"><img id="img-aerial" alt="" decoding="async"></div>
+    </div>
+
+    <div class="tooltip" id="tooltip" role="status" aria-live="polite" hidden></div>
+  </main>
+
+  <!-- ===== Konum ve çevre (Konum sekmesi) ===== -->
+  <div class="poi-layer" id="poi-layer" hidden></div>
+  <aside class="cevre glass" id="cevre" aria-labelledby="cevre-title" hidden>
+    <div class="cevre__head">
+      <div>
+        <p class="cevre__adres" id="cevre-adres"></p>
+        <h2 id="cevre-title" data-i18n="loc.title">Konum ve çevre</h2>
+      </div>
+      <button class="icon-btn cevre__toggle" id="cevre-toggle" aria-expanded="false" aria-controls="cevre-body" data-i18n-aria="loc.toggle" aria-label="Listeyi aç / kapat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 14l5-5 5 5"/></svg></button>
+    </div>
+    <div class="cevre__actions">
+      <a class="btn btn--quiet" id="btn-route" href="#" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11Z"/><circle cx="12" cy="10" r="2.3"/></svg><span data-i18n="loc.route">Yol tarifi</span></a>
+      <button class="btn btn--quiet" id="btn-drone" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M10 8.5v7l6-3.5-6-3.5Z"/></svg><span data-i18n="loc.drone">Drone videosu</span></button>
+    </div>
+    <div class="cevre__body" id="cevre-body">
+      <div class="chips cevre__chips" id="cevre-chips" role="group" data-i18n-aria="loc.filter" aria-label="Kategori"></div>
+      <ul class="cevre__list" id="cevre-list"></ul>
+      <p class="cevre__note" data-i18n="loc.note">Mesafe ve süreler yaklaşıktır.</p>
+    </div>
+  </aside>
+
+  <!-- ===== Üst bar ===== -->
+  <header class="topbar glass">
+    <a class="brand" href="#" id="brand">
+      <span class="brand__mark" id="brand-mark">V</span>
+      <span class="brand__text" id="brand-text">Velmora <em>Terrace Royal</em></span>
+    </a>
+    <nav class="seg" data-i18n-aria="nav.aria" aria-label="Görünüm">
+      <button class="seg__btn is-active" data-view="facade" data-i18n="view.facade">Cephe</button>
+      <button class="seg__btn" data-view="aerial" data-i18n="view.aerial">Konum</button>
+    </nav>
+    <div class="topbar__right">
+      <div class="lang" id="lang">
+        <button class="btn btn--ghost lang__btn" id="lang-btn" aria-haspopup="true" aria-expanded="false" aria-controls="lang-menu" data-i18n-aria="lang.aria" aria-label="Dil seçimi">
+          <span class="lang__code" id="lang-current">TR</span>
+          <svg class="lang__chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg>
+        </button>
+        <div class="lang__menu glass" id="lang-menu" role="menu" hidden></div>
+      </div>
+      <button class="btn btn--ghost" id="btn-favs" data-i18n-aria="favs" data-i18n-title="favs" aria-label="Favoriler"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.1A4.4 4.4 0 0 1 12 7.6a4.4 4.4 0 0 1 7.5 2.8c0 5.5-7.5 10.1-7.5 10.1Z"/></svg><span class="badge" id="fav-count">0</span></button>
+      <button class="btn btn--ghost" id="btn-compare" data-i18n-aria="compare" data-i18n-title="compare" aria-label="Karşılaştır"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4v16M16 4v16M3 8h10M11 16h10"/></svg><span class="badge" id="cmp-count">0</span></button>
+      <button class="btn btn--ghost btn--contact" id="btn-contact" data-i18n-aria="contact.open" aria-label="İletişim"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="M4 7.5l8 5.5 8-5.5"/></svg><span class="btn__label" data-i18n="contact.open">İletişim</span></button>
+      <a class="btn btn--primary btn--wa" id="btn-wa" href="#" target="_blank" rel="noopener" data-i18n-aria="wa.top.aria" aria-label="WhatsApp ile fiyat bilgisi al"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 11.7a8.5 8.5 0 0 1-12.6 7.4L3.5 20.5l1.4-4.3a8.5 8.5 0 1 1 15.6-4.5Z"/><path d="M9 8.2c.1 3.3 3.4 6.6 6.8 6.8l.9-1.7-2-1-1 .9c-1-.5-2.1-1.6-2.6-2.6l.9-1-1-2Z"/></svg><span class="btn__label" data-i18n="wa.top">Fiyat bilgisi</span></a>
+    </div>
+  </header>
+
+  <!-- Telefonda iletişim formu ve WhatsApp: sağ altta sabit düğmeler -->
+  <button class="contact-fab" id="contact-fab" data-i18n-aria="contact.open" aria-label="İletişim"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="M4 7.5l8 5.5 8-5.5"/></svg></button>
+  <a class="wa-fab" id="wa-fab" href="#" target="_blank" rel="noopener" data-i18n-aria="wa.top.aria" aria-label="WhatsApp ile fiyat bilgisi al"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 11.7a8.5 8.5 0 0 1-12.6 7.4L3.5 20.5l1.4-4.3a8.5 8.5 0 1 1 15.6-4.5Z"/><path d="M9 8.2c.1 3.3 3.4 6.6 6.8 6.8l.9-1.7-2-1-1 .9c-1-.5-2.1-1.6-2.6-2.6l.9-1-1-2Z"/></svg></a>
+
+  <!-- ===== 360° tur kontrolü ===== -->
+  <div class="orbit-ctl glass" id="orbit-ctl" role="group" data-i18n-aria="tour.aria" aria-label="360 derece tur">
+    <button class="orbit-ctl__btn" id="orb-prev" data-i18n-aria="tour.prev" aria-label="Sola dön"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <div class="compass" id="compass" data-i18n-aria="tour.points" aria-label="Kamera noktaları">
+      <svg class="compass__svg" viewBox="0 0 64 64" aria-hidden="true">
+        <circle class="compass__ring" cx="32" cy="32" r="24"/>
+        <text class="compass__sea" id="compass-label" x="32" y="62"></text>
+        <rect class="compass__bldg" x="25" y="28" width="6" height="9" rx="1"/>
+        <rect class="compass__bldg" x="33" y="27" width="6" height="10" rx="1"/>
+        <g id="compass-cam" class="compass__cam"><path d="M32 45 l-5 9 h10 z"/></g>
+      </svg>
+      <!-- Kamera noktaları JS ile eklenir -->
+    </div>
+    <div class="orbit-ctl__text">
+      <span class="orbit-ctl__deg" id="orb-deg">0°</span>
+      <span class="orbit-ctl__name" id="orb-name"></span>
+    </div>
+    <button class="orbit-ctl__btn" id="orb-next" data-i18n-aria="tour.next" aria-label="Sağa dön"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+  </div>
+
+  <button class="edge edge--left" id="edge-left" data-i18n-aria="edge.left" aria-label="Kamerayı sola döndür"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+  <button class="edge edge--right" id="edge-right" data-i18n-aria="edge.right" aria-label="Kamerayı sağa döndür"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+  <p class="drag-hint" id="drag-hint" data-i18n="dragHint">Basılı tutup sola-sağa sürükleyerek binanın etrafında dönün</p>
+
+  <div class="orbit-hint glass" id="orbit-hint" hidden>
+    <span data-i18n="orbitHint">Daire seçimi ön cephede</span>
+    <button class="link" id="orb-front" data-i18n="orbitFront">Ön cepheye dön →</button>
+  </div>
+
+  <!-- ===== Alt kontrol ===== -->
+  <div class="dock glass" id="dock">
+    <button class="dock__btn" id="btn-filter" aria-expanded="false" aria-controls="filters"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg><span data-i18n="dock.filter">Filtre</span> <span class="dock__count" id="match-count">–</span></button>
+    <span class="dock__sep"></span>
+    <button class="dock__btn" id="btn-avail" aria-pressed="false"><span class="legend-dot"></span><span data-i18n="dock.avail">Müsaitlik</span></button>
+    <span class="dock__sep"></span>
+    <div class="daynight" role="group" data-i18n-aria="light.aria" aria-label="Işık">
+      <button class="daynight__btn is-active" data-time="day" data-i18n-aria="light.day" data-i18n-title="light.day" aria-label="Gündüz"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+      <button class="daynight__btn" data-time="night" data-i18n-aria="light.night" data-i18n-title="light.night" aria-label="Gece"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg></button>
+    </div>
+  </div>
+
+  <div class="legend glass is-off" id="legend" data-i18n-aria="legend.aria" aria-label="Durum göstergesi">
+    <span><i class="dot dot--available"></i><span data-i18n="status.satilik">Satılık</span></span>
+    <span><i class="dot dot--option"></i><span data-i18n="status.opsiyon">Opsiyonlu</span></span>
+    <span><i class="dot dot--sold"></i><span data-i18n="status.satildi">Satıldı</span></span>
+  </div>
+
+  <!-- ===== Filtre çekmecesi ===== -->
+  <aside class="drawer glass" id="filters" data-i18n-aria="filters.aria" aria-label="Filtreler" hidden>
+    <div class="drawer__head">
+      <h2 data-i18n="filters.title">Daire bul</h2>
+      <button class="icon-btn" data-close="filters" data-i18n-aria="filters.close" aria-label="Filtreyi kapat">×</button>
+    </div>
+    <div class="field">
+      <span class="field__label" data-i18n="f.blok">Blok</span>
+      <div class="chips" data-filter="blok" id="chips-blok">
+        <button class="chip is-active" data-value="*" data-i18n="f.all">Tümü</button>
+      </div>
+    </div>
+    <div class="field">
+      <span class="field__label" data-i18n="f.rooms">Oda sayısı</span>
+      <div class="chips" data-filter="tip" data-multi id="chips-tip"></div>
+    </div>
+    <div class="field">
+      <span class="field__label"><span data-i18n="f.floor">Kat</span> <output id="out-kat"></output></span>
+      <div class="range2">
+        <input type="range" id="kat-min" data-i18n-aria="f.floorMin" aria-label="En düşük kat">
+        <input type="range" id="kat-max" data-i18n-aria="f.floorMax" aria-label="En yüksek kat">
+      </div>
+    </div>
+    <div class="field">
+      <span class="field__label"><span data-i18n="f.area">Brüt alan</span> <output id="out-m2"></output></span>
+      <div class="range2">
+        <input type="range" id="m2-min" step="5" data-i18n-aria="f.areaMin" aria-label="En küçük alan (m²)">
+        <input type="range" id="m2-max" step="5" data-i18n-aria="f.areaMax" aria-label="En büyük alan (m²)">
+      </div>
+    </div>
+    <label class="switch">
+      <input type="checkbox" id="only-available" checked>
+      <span class="switch__track"></span>
+      <span data-i18n="f.onlyAvail">Yalnızca satılık / opsiyonlu</span>
+    </label>
+    <div class="drawer__results">
+      <div class="drawer__results-head"><span id="result-text"></span><button class="link" id="btn-reset" data-i18n="f.reset">Sıfırla</button></div>
+      <ul class="result-list" id="result-list"></ul>
+    </div>
+  </aside>
+
+  <!-- ===== Daire paneli ===== -->
+  <aside class="panel glass" id="panel" data-i18n-aria="panel.aria" aria-label="Daire detayı" hidden>
+    <button class="icon-btn panel__close" data-close="panel" data-i18n-aria="panel.close" aria-label="Paneli kapat">×</button>
+    <div class="panel__body" id="panel-body"></div>
+  </aside>
+
+  <!-- ===== Karşılaştırma ===== -->
+  <div class="modal" id="compare" role="dialog" aria-modal="true" aria-labelledby="cmp-title" hidden>
+    <div class="modal__card glass">
+      <div class="drawer__head"><h2 id="cmp-title" data-i18n="cmp.title">Karşılaştır</h2><button class="icon-btn" data-close="compare" data-i18n-aria="close" aria-label="Kapat">×</button></div>
+      <div id="compare-body"></div>
+    </div>
+  </div>
+
+  <!-- ===== İletişim formu ===== -->
+  <div class="modal" id="contact" role="dialog" aria-modal="true" aria-labelledby="contact-title" hidden>
+    <div class="modal__card modal__card--form glass">
+      <div class="drawer__head"><h2 id="contact-title" data-i18n="form.title">Bilgi talep formu</h2><button class="icon-btn" data-close="contact" data-i18n-aria="close" aria-label="Kapat">×</button></div>
+
+      <form class="cform" id="contact-form" novalidate>
+        <p class="cform__intro" data-i18n="form.intro">Bilgilerinizi bırakın; satış ekibimiz sizinle tercih ettiğiniz kanaldan iletişime geçsin.</p>
+
+        <div class="ff" data-field="ad">
+          <label for="f-name" data-i18n="form.name">Ad Soyad</label>
+          <input id="f-name" name="ad" type="text" autocomplete="name" maxlength="80" required aria-describedby="e-ad">
+          <small class="ff__err" id="e-ad" aria-live="polite"></small>
+        </div>
+        <div class="cform__row">
+          <div class="ff" data-field="telefon">
+            <label for="f-phone"><span data-i18n="form.phone">Telefon</span> <span class="ff__hint" data-i18n="form.phoneHint">Ülke koduyla birlikte</span></label>
+            <input id="f-phone" name="telefon" type="tel" autocomplete="tel" inputmode="tel" maxlength="24" required data-i18n-ph="form.phonePh" aria-describedby="e-telefon">
+            <small class="ff__err" id="e-telefon" aria-live="polite"></small>
+          </div>
+          <div class="ff" data-field="eposta">
+            <label for="f-email"><span data-i18n="form.email">E-posta</span> <span class="ff__hint" data-i18n="form.optional">isteğe bağlı</span></label>
+            <input id="f-email" name="eposta" type="email" autocomplete="email" maxlength="120" aria-describedby="e-eposta">
+            <small class="ff__err" id="e-eposta" aria-live="polite"></small>
+          </div>
+        </div>
+
+        <fieldset class="ff">
+          <legend data-i18n="form.pref">Size nasıl ulaşalım?</legend>
+          <div class="chips" id="f-pref">
+            <label class="chip chip--radio"><input type="radio" name="tercih" value="whatsapp" checked><span data-i18n="form.pref.whatsapp">WhatsApp</span></label>
+            <label class="chip chip--radio"><input type="radio" name="tercih" value="telefon"><span data-i18n="form.pref.telefon">Telefon</span></label>
+            <label class="chip chip--radio"><input type="radio" name="tercih" value="eposta"><span data-i18n="form.pref.eposta">E-posta</span></label>
+          </div>
+        </fieldset>
+
+        <div class="ff" id="f-units-wrap" hidden>
+          <span class="ff__label" data-i18n="form.units">İlgilendiğiniz daireler</span>
+          <div class="chips" id="f-units"></div>
+        </div>
+
+        <div class="ff">
+          <label for="f-msg"><span data-i18n="form.message">Mesajınız</span> <span class="ff__hint" data-i18n="form.optional">isteğe bağlı</span></label>
+          <textarea id="f-msg" name="mesaj" rows="3" maxlength="1000" data-i18n-ph="form.messagePh"></textarea>
+        </div>
+
+        <!-- Spam tuzağı: gerçek ziyaretçi görmez, botlar doldurur -->
+        <div class="hp" aria-hidden="true"><label>Website <input name="website" type="text" tabindex="-1" autocomplete="off"></label></div>
+
+        <div class="ff" data-field="kvkk">
+          <label class="check"><input type="checkbox" name="kvkk" id="f-kvkk" required aria-describedby="e-kvkk"><span id="kvkk-label"></span></label>
+          <small class="ff__err" id="e-kvkk" aria-live="polite"></small>
+        </div>
+        <label class="check check--quiet" id="f-marketing-wrap"><input type="checkbox" name="pazarlama"><span data-i18n="form.marketing">Yeni projeler ve kampanyalardan e-posta, SMS ve WhatsApp ile haberdar olmak istiyorum.</span></label>
+
+        <p class="cform__error" id="f-send-error" role="alert" hidden></p>
+        <button class="btn btn--primary btn--block" type="submit" id="f-submit" data-i18n="form.submit">Gönder</button>
+        <p class="cform__alt"><span data-i18n="form.or">veya</span> <a class="link" id="f-wa" href="#" target="_blank" rel="noopener" data-i18n="form.waAlt">Hemen WhatsApp'tan yazın</a></p>
+      </form>
+
+      <div class="cform__ok" id="contact-ok" hidden tabindex="-1">
+        <div class="cform__okmark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+        <h3 data-i18n="ok.title">Teşekkürler!</h3>
+        <p data-i18n="ok.text">Talebiniz bize ulaştı. Satış ekibimiz en kısa sürede sizinle iletişime geçecek.</p>
+        <button class="btn btn--block" data-close="contact" data-i18n="close">Kapat</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== Aydınlatma metni (KVKK) ===== -->
+  <div class="modal modal--top" id="kvkk" role="dialog" aria-modal="true" aria-labelledby="kvkk-title" hidden>
+    <div class="modal__card glass">
+      <div class="drawer__head"><h2 id="kvkk-title" data-i18n="kvkk.title">Aydınlatma Metni</h2><button class="icon-btn" data-close="kvkk" data-i18n-aria="close" aria-label="Kapat">×</button></div>
+      <div class="legal" id="kvkk-body"></div>
+    </div>
+  </div>
+
+  <!-- ===== Galeri ===== -->
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" data-i18n-aria="lightbox.aria" aria-label="İç mekân görseli" hidden>
+    <img id="lightbox-img" alt="">
+    <button class="icon-btn lightbox__close" data-close="lightbox" data-i18n-aria="close" aria-label="Kapat">×</button>
+  </div>
+
+  <!-- ===== Drone videosu ===== -->
+  <div class="lightbox" id="video-box" role="dialog" aria-modal="true" data-i18n-aria="loc.drone" aria-label="Drone videosu" hidden>
+    <video id="drone-video" controls playsinline preload="none"></video>
+    <button class="icon-btn lightbox__close" data-close="video-box" data-i18n-aria="close" aria-label="Kapat">×</button>
+  </div>
+
+  <!-- ===== Ortak firmalar (masaüstünde sağ alt) ===== -->
+  <aside class="credits" id="credits" data-i18n-aria="partners" aria-label="Proje ortakları">
+    <p class="credits__note" id="preview-note" hidden></p>
+    <div class="credits__row">
+      <span class="credits__label" data-i18n="partners">Proje ortakları</span>
+      <span class="partners" id="partners"></span>
+    </div>
+  </aside>
+
+  <div class="intro" id="intro" aria-hidden="true">
+    <p class="intro__kicker" id="intro-kicker"></p>
+    <h1 class="intro__title" id="intro-title">Velmora <em>Terrace Royal</em></h1>
+    <div class="intro__partners partners" id="intro-partners"></div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script src="js/i18n.js"></script>
+  <script src="proje/proje.js"></script>
+  <script src="proje/daireler.js"></script>
+  <script src="proje/aydinlatma.js"></script>
+  <script src="js/app.js" defer></script>
+</body>
+</html>

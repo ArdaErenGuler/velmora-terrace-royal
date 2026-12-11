@@ -1,0 +1,4 @@
+User-agent: *
+Disallow: /   # onizleme: true (yayına hazır olunca proje.js → onizleme: false, sonra bu betiği yeniden çalıştırın)
+Disallow: /yonetim/
+Disallow: /api/

@@ -1,0 +1,5 @@
+# Yerel veritabanı ve gizli ayarlar
+.yerel/
+.dev.vars
+.wrangler/
+node_modules/

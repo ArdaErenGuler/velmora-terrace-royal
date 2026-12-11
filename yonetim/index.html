@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <title>Yönetim paneli</title>
+  <meta name="theme-color" content="#0f1115">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;1,500&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/tokens.css">
+  <link rel="stylesheet" href="yonetim.css">
+</head>
+<body>
+  <!-- ===== Giriş ===== -->
+  <main class="giris" id="giris" hidden>
+    <form class="giris__kart" id="giris-form" novalidate>
+      <div class="marka"><span class="marka__harf" id="g-harf"></span><span class="marka__ad" id="g-ad"></span></div>
+      <h1>Yönetim paneli</h1>
+      <label class="alan">
+        <span>E-posta</span>
+        <input type="email" id="g-eposta" autocomplete="username" required>
+      </label>
+      <label class="alan">
+        <span>Şifre</span>
+        <input type="password" id="g-sifre" autocomplete="current-password" required>
+      </label>
+      <p class="uyari" id="g-hata" role="alert" hidden></p>
+      <button class="dugme dugme--ana dugme--genis" id="g-dugme" type="submit">Giriş yap</button>
+      <p class="soluk">Hesabınız yoksa veya şifrenizi unuttuysanız site yöneticisine başvurun.</p>
+    </form>
+  </main>
+
+  <!-- ===== Panel ===== -->
+  <div class="uygulama" id="uygulama" hidden>
+    <header class="ust">
+      <div class="marka"><span class="marka__harf" id="u-harf"></span><span class="marka__ad" id="u-ad"></span></div>
+      <nav class="sekmeler" role="tablist" aria-label="Bölümler">
+        <button role="tab" id="t-daireler" aria-controls="s-daireler" aria-selected="true" data-sekme="daireler">Daireler</button>
+        <button role="tab" id="t-basvurular" aria-controls="s-basvurular" aria-selected="false" data-sekme="basvurular">Başvurular <span class="rozet" id="rozet-yeni" hidden></span></button>
+        <button role="tab" id="t-gecmis" aria-controls="s-gecmis" aria-selected="false" data-sekme="gecmis">Geçmiş</button>
+      </nav>
+      <div class="ust__sag">
+        <a class="dugme dugme--sessiz" href="../" target="_blank" rel="noopener">Siteyi aç ↗</a>
+        <span class="kullanici" id="kullanici"></span>
+        <button class="dugme dugme--sessiz" id="cikis" type="button">Çıkış</button>
+      </div>
+    </header>
+
+    <!-- Daireler -->
+    <section class="bolum" id="s-daireler" role="tabpanel" aria-labelledby="t-daireler">
+      <div class="ozet" id="ozet"></div>
+
+      <div class="kart">
+        <div class="kart__bas">
+          <h2>Kat planı</h2>
+          <p class="soluk">Daireye tıklayarak seçin, ardından alttaki çubuktan durumunu değiştirin. Değişiklikler "Kaydet"e basana kadar sitede görünmez.</p>
+        </div>
+        <div class="izgara" id="izgara"></div>
+      </div>
+
+      <div class="kart">
+        <div class="arac">
+          <input type="search" id="d-ara" placeholder="Daire ara (ör. A-11-04)" aria-label="Daire ara">
+          <select id="d-blok" aria-label="Blok"></select>
+          <select id="d-durum" aria-label="Durum">
+            <option value="">Tüm durumlar</option>
+            <option value="satilik">Satılık</option>
+            <option value="opsiyon">Opsiyon</option>
+            <option value="satildi">Satıldı</option>
+            <option value="bekleyen">Kaydedilmemiş</option>
+          </select>
+          <select id="d-tip" aria-label="Tip"></select>
+          <span class="soluk" id="d-sayi"></span>
+        </div>
+        <div class="tablo-kutu">
+          <table class="tablo" id="d-tablo">
+            <thead>
+              <tr>
+                <th class="sec"><input type="checkbox" id="d-hepsi" aria-label="Görünen tüm daireleri seç"></th>
+                <th>Daire</th><th class="k-blok">Blok</th><th>Kat</th><th class="k-tip">Tip</th><th class="k-m2">m²</th><th class="k-cephe">Cephe</th>
+                <th>Durum</th><th class="k-not">İç not</th><th class="k-son">Son değişiklik</th>
+              </tr>
+            </thead>
+            <tbody id="d-govde"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Başvurular -->
+    <section class="bolum" id="s-basvurular" role="tabpanel" aria-labelledby="t-basvurular" hidden>
+      <div class="kart">
+        <div class="arac">
+          <div class="filtre" id="b-filtre" role="group" aria-label="Başvuru durumu"></div>
+          <input type="search" id="b-ara" placeholder="Ad, telefon, daire ara" aria-label="Başvuru ara">
+          <a class="dugme" id="b-csv" href="#" download>Excel'e aktar</a>
+        </div>
+        <div class="basvurular" id="b-liste"></div>
+      </div>
+    </section>
+
+    <!-- Geçmiş -->
+    <section class="bolum" id="s-gecmis" role="tabpanel" aria-labelledby="t-gecmis" hidden>
+      <div class="kart">
+        <div class="arac">
+          <input type="search" id="g-ara" placeholder="Daire veya kişi ara" aria-label="Geçmişte ara">
+          <span class="soluk">Panelden yapılan her durum değişikliği burada kalır.</span>
+        </div>
+        <div class="tablo-kutu">
+          <table class="tablo">
+            <thead><tr><th>Zaman</th><th>Kim</th><th>Daire</th><th>Değişiklik</th><th>İç not</th></tr></thead>
+            <tbody id="gecmis-govde"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Seçim / kaydetme çubuğu -->
+    <div class="cubuk" id="cubuk" hidden>
+      <div class="cubuk__sec" id="cubuk-sec" hidden>
+        <strong id="cubuk-sec-sayi"></strong>
+        <span class="cubuk__etiket">Durumu yap:</span>
+        <button class="dugme durum-dugme" data-toplu="satilik"><i class="nokta nokta--satilik"></i>Satılık</button>
+        <button class="dugme durum-dugme" data-toplu="opsiyon"><i class="nokta nokta--opsiyon"></i>Opsiyon</button>
+        <button class="dugme durum-dugme" data-toplu="satildi"><i class="nokta nokta--satildi"></i>Satıldı</button>
+        <button class="dugme dugme--sessiz" id="secimi-temizle">Seçimi temizle</button>
+      </div>
+      <div class="cubuk__kaydet" id="cubuk-kaydet" hidden>
+        <span id="cubuk-ozet"></span>
+        <button class="dugme dugme--sessiz" id="vazgec">Vazgeç</button>
+        <button class="dugme dugme--ana" id="kaydet">Kaydet</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="bildirim" id="bildirim" role="status" aria-live="polite" hidden></div>
+  <p class="yukleniyor" id="yukleniyor">Yükleniyor…</p>
+
+  <script src="../proje/proje.js"></script>
+  <script src="../proje/daireler.js"></script>
+  <script src="yonetim.js" defer></script>
+</body>
+</html>

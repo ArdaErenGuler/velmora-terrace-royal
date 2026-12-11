@@ -1,0 +1,8 @@
+# Yerel geliştirme ayarları. Bu dosyayı ".dev.vars" adıyla kopyalayıp doldurun.
+# .dev.vars gizli bilgiler içerir ve asla paylaşılmaz/git'e eklenmez.
+IP_TUZU=yerel-rastgele-bir-metin
+PROJE_ADI=Velmora Terrace Royal
+# E-postayı yerelde gerçekten göndermek isterseniz:
+# RESEND_API_KEY=re_...
+# GONDEREN_EPOSTA=Velmora <form@alanadi.com>
+# BILDIRIM_EPOSTA=satis@alanadi.com
