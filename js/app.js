@@ -984,55 +984,114 @@
   const tourCanvas = $("#tour");
   const tctx = tourCanvas.getContext("2d");
   const tourDir = matchMedia("(max-width: 900px)").matches ? "m" : "d";
-  const tframes = new Array(TN);
-  const tour = { pos: 0 }; // kayan kare konumu, döngüsel
+  const tour = { pos: 0, view: 0, vel: 0 }; // pos = hedef konum, view = gösterilen (yumuşak izler), vel = ivme (kare/ms)
   let tourTween = null;
   const STOPS = P.tur.duraklar.map((d) => ({ deg: d.derece, ad: d.ad }));
   const wrap = (i) => ((i % TN) + TN) % TN;
-  const curIdx = () => wrap(Math.round(tour.pos));
+  const curIdx = () => wrap(Math.round(tour.view));
   const isFront = () => curIdx() === 0;
   const angDist = (a, b) => Math.abs((((a - b) % 360) + 540) % 360 - 180);
 
-  // Kareleri kademeli yükle: önce seyrek (her 16.), sonra aradakiler → sürükleme hemen çalışır, giderek akıcılaşır.
-  // Kendiliğinden yalnızca seyrek kareler iner (telefonda/yavaş bağlantıda daha da az); tamamı ziyaretçi
-  // turu ilk kez döndürdüğünde iner. Böylece turu hiç kullanmayan ziyaretçi 100+ MB indirmez.
-  const order = [], seviyeSonu = {};
-  { const seen = new Set(); for (const st of [16, 8, 4, 2, 1]) { for (let i = 0; i < TN; i += st) if (!seen.has(i)) { seen.add(i); order.push(i); } seviyeSonu[st] = order.length; } }
+  // ---------- Kare önbelleği ----------
+  // 580+ kareyi çözülmüş halde tutmak GB'larca bellek yer ve donma yapar. Bu yüzden yalnızca bakılan konumun
+  // çevresi (dönüş yönüne doğru daha geniş) ve her CAPA. kare ("çapa") bellekte tutulur. Çapalar sayesinde hızlı
+  // dönerken bile en fazla birkaç derece uzaktaki kare gösterilir; yavaşlayınca çevre kareler hemen tamamlanır.
+  const CAPA = 24;
+  const PENCERE = 14;                          // her yönde bellekte tutulacak kare (≈ 64 kare × 3,7-8 MB)
+  const ONDE = 1.8;                            // dönüş yönündeki pencere çarpanı
+  const AYNI_ANDA = 5;
+  const KESIT = Array.isArray(P.tur.kesit) ? P.tur.kesit : []; // bu kareden önce çıkarılmış bir aralık var (yumuşak geçiş)
+  const KESIT_GENISLIK = 5;                    // geçişin her yandaki kare sayısı
+  const live = new Map();                      // kare → ImageBitmap | Image (çözülmüş)
+  const pending = new Set();
+  let merkez = 0, yon = 1, tamIndir = false;
+  const kareUrl = (i) => `${P.tur.klasor}/${tourDir}/${String(i).padStart(4, "0")}.webp`;
+  const signed = (d) => { d = wrap(d); return d > TN / 2 ? d - TN : d; };
+  function tutulur(i) {
+    if (i % CAPA === 0) return true;
+    const d = signed(i - merkez), ileri = yon >= 0;
+    return d <= (ileri ? PENCERE * ONDE : PENCERE) && d >= -(ileri ? PENCERE : PENCERE * ONDE);
+  }
+  function birak(im) { if (im && im.close) im.close(); }
+  async function kareYukle(i) {
+    if (live.has(i) || pending.has(i)) return;
+    pending.add(i);
+    try {
+      let im;
+      if (window.createImageBitmap) {
+        const r = await fetch(kareUrl(i));
+        if (!r.ok) throw new Error(r.status);
+        im = await createImageBitmap(await r.blob());
+      } else {
+        im = new Image(); im.src = kareUrl(i); await im.decode();
+      }
+      if (tutulur(i)) { live.set(i, im); cizIste(); } else birak(im);
+    } catch { /* kare yüklenemedi: çevredeki karelerle devam */ }
+    pending.delete(i);
+    pump();
+  }
+  function pump() {
+    // Bellekten çıkar
+    for (const [i, im] of live) if (!tutulur(i)) { live.delete(i); birak(im); }
+    // Öncelik: bakılan kare, sonra dönüş yönündeki, sonra geri; en son çapalar
+    const n = Math.round(PENCERE * ONDE), s = yon >= 0 ? 1 : -1;
+    const sira = [merkez];
+    for (let k = 1; k <= n; k++) { sira.push(wrap(merkez + s * k)); if (k <= PENCERE) sira.push(wrap(merkez - s * k)); }
+    for (let i = 0; i < TN; i += CAPA) sira.push(i);
+    for (const i of sira) { if (pending.size >= AYNI_ANDA) break; kareYukle(i); }
+  }
+  // Ziyaretçi turu ilk kez döndürünce kalan kareler arka planda (düşük öncelikle) tarayıcı önbelleğine iner;
+  // böylece sonraki dönüşler ağa gitmez. Turu hiç kullanmayan ziyaretçi bunları indirmez.
+  async function tourTam() {
+    if (tamIndir) return; tamIndir = true;
+    if (navigator.connection && navigator.connection.saveData) return;
+    let k = 0;
+    const isci = async () => { while (k < TN) { const i = k++; if (live.has(i)) continue; try { const r = await fetch(kareUrl(i), { priority: "low" }); await r.arrayBuffer(); } catch {} } };
+    isci(); isci();
+  }
   const baglanti = navigator.connection || {};
   const tutumlu = baglanti.saveData || /(^|-)2g$/.test(baglanti.effectiveType || "") || isMobile();
-  let qi = 0, inflight = 0, sinir = seviyeSonu[tutumlu ? 16 : 8];
-  function tourTam() { if (sinir < order.length) { sinir = order.length; pump(); } }
-  function pump() {
-    while (inflight < 8 && qi < sinir) {
-      const i = order[qi++];
-      const im = new Image();
-      im.decoding = "async";
-      inflight++;
-      im.onload = () => { tframes[i] = im; inflight--; if (!isFront()) drawTour(); pump(); };
-      im.onerror = () => { inflight--; pump(); };
-      im.src = `${P.tur.klasor}/${tourDir}/${String(i).padStart(4, "0")}.webp`;
-    }
-  }
+
   function nearestFrame(i) {
-    for (let d = 0; d < TN / 2; d++) {
-      if (tframes[wrap(i + d)]) return tframes[wrap(i + d)];
-      if (tframes[wrap(i - d)]) return tframes[wrap(i - d)];
+    for (let d = 0; d <= TN / 2; d++) {
+      const a = live.get(wrap(i + d)); if (a) return a;
+      const b = live.get(wrap(i - d)); if (b) return b;
     }
     return null;
   }
 
   function sizeCanvas() {
     const dpr = Math.min(devicePixelRatio || 1, 2);
-    tourCanvas.width = Math.round(innerWidth * dpr);
-    tourCanvas.height = Math.round(innerHeight * dpr);
+    const w = Math.min(Math.round(innerWidth * dpr), 2400);
+    tourCanvas.width = w;
+    tourCanvas.height = Math.round(w * innerHeight / innerWidth);
+    tctx.imageSmoothingEnabled = true;
+    tctx.imageSmoothingQuality = "high";
   }
-  function drawTour() {
-    const im = nearestFrame(curIdx());
-    if (!im) return;
+  function paint(im, alpha) {
     const cw = tourCanvas.width, ch = tourCanvas.height;
-    const s = Math.max(cw / im.naturalWidth, ch / im.naturalHeight); // kapla (cover)
-    const w = im.naturalWidth * s, h = im.naturalHeight * s;
-    tctx.drawImage(im, (cw - w) / 2, (ch - h) / 2, w, h);
+    const iw = im.width || im.naturalWidth, ih = im.height || im.naturalHeight;
+    const s = Math.max(cw / iw, ch / ih); // kapla (cover)
+    tctx.globalAlpha = alpha;
+    tctx.drawImage(im, (cw - iw * s) / 2, (ch - ih * s) / 2, iw * s, ih * s);
+    tctx.globalAlpha = 1;
+  }
+  const yumusak = (t) => { t = Math.min(1, Math.max(0, t)); return t * t * (3 - 2 * t); };
+  function drawTour() {
+    const p = wrap(tour.view), i0 = Math.floor(p), fr = p - i0;
+    // Çıkarılmış aralığın iki yanı: tek kare atlamak yerine kısa bir çapraz geçişle birleştir
+    for (const K of KESIT) {
+      const t = (p - (K - 0.5)) / (2 * KESIT_GENISLIK) + 0.5;
+      if (t > 0 && t < 1) {
+        const a = nearestFrame(Math.round(Math.min(p, K - 1))), b = nearestFrame(Math.round(Math.max(p, K)));
+        if (a && b) { paint(a, 1); paint(b, yumusak(t)); return; }
+      }
+    }
+    // Normal: iki komşu kareyi kesirli konuma göre harmanla (kare atlaması hissini yok eder)
+    const a = live.get(i0), b = live.get(wrap(i0 + 1));
+    if (a && b && fr > 0.03 && !KESIT.includes(wrap(i0 + 1))) { paint(a, 1); paint(b, fr); return; }
+    const im = nearestFrame(Math.round(p));
+    if (im) paint(im, 1);
   }
   sizeCanvas();
   addEventListener("resize", () => { sizeCanvas(); drawTour(); });
@@ -1072,10 +1131,38 @@
       if (!front) { closeLayer("panel"); hideTip(); }
     }
   }
-  let rafId = 0;
-  function renderTour() {
-    if (rafId) return;
-    rafId = requestAnimationFrame(() => { rafId = 0; if (!isFront()) drawTour(); tourUI(); });
+  // Gösterilen konum (view), hedef konumu (pos) yumuşakça izler; sürükleme bırakılınca ivmeyle devam eder.
+  let rafId = 0, sonZaman = 0;
+  function cizIste() { if (!rafId) rafId = requestAnimationFrame(adim); }
+  function renderTour() { cizIste(); }
+  function adim(now) {
+    rafId = 0;
+    const dt = Math.min(64, sonZaman ? now - sonZaman : 16);
+    sonZaman = now;
+    let aktif = dragging;
+    if (!dragging && Math.abs(tour.vel) > 0.004) {
+      tour.pos += tour.vel * dt;
+      tour.vel *= Math.exp(-dt / 420);
+      aktif = true;
+      if (Math.abs(tour.vel) <= 0.004) { tour.vel = 0; tourBitti(); }
+    }
+    const d = signed(tour.pos - tour.view);
+    if (Math.abs(d) > 0.02) {
+      tour.view = wrap(tour.view + d * (1 - Math.exp(-dt / (dragging ? 40 : 70))));
+      yon = d > 0 ? 1 : -1;
+      aktif = true;
+    } else if (d) tour.view = wrap(tour.pos);
+    const c = curIdx();
+    if (c !== merkez) { merkez = c; pump(); }
+    if (!isFront()) drawTour();
+    tourUI();
+    if (aktif) cizIste(); else sonZaman = 0;
+  }
+  // Hareket durunca: ön cepheye çok yakınsa tam oturt (daireler seçilebilsin)
+  function tourBitti() {
+    tour.pos = wrap(tour.pos);
+    const toFront = Math.min(tour.pos, TN - tour.pos);
+    if (toFront > 0.5 && toFront < TN / 90) tourTo(0);
   }
 
   // Hedef kareye kısa yoldan git (pusula, oklar, klavye)
@@ -1092,8 +1179,12 @@
       onUpdate: renderTour, onComplete: () => { tour.pos = wrap(Math.round(tour.pos)); renderTour(); } });
   }
   const stepTo = (dir) => {
-    const seg = TN / 8, cur = tour.pos / seg;
-    tourTo((dir > 0 ? Math.floor(cur + 1e-6) + 1 : Math.ceil(cur - 1e-6) - 1) * seg);
+    // Durak = 45°'lik tam kare numaraları. Kare sayısı 8'e bölünmediği için durakları yuvarlıyoruz;
+    // aksi halde hareket sonunda kare yuvarlanınca aynı durağa geri düşüp sıkışabiliyordu.
+    const seg = TN / 8, here = Math.round(tour.pos);
+    let k = dir > 0 ? Math.floor(tour.pos / seg) + 1 : Math.ceil(tour.pos / seg) - 1;
+    while (dir > 0 ? Math.round(k * seg) <= here : Math.round(k * seg) >= here) k += dir > 0 ? 1 : -1;
+    tourTo(Math.round(k * seg));
   };
   const goFront = () => tourTo(0);
 
@@ -1110,17 +1201,20 @@
     if (e.key === "ArrowLeft") stepTo(-1);
   });
 
-  // Sürükle = kare dizisini elle oynat. Sola çek → kamera saat yönünde döner. Bırakınca olduğu yerde kalır.
+  // Sürükle = kare dizisini elle oynat. Sola çek → kamera saat yönünde döner. Bırakınca ivmeyle biraz daha döner.
   let dragging = false;
   (() => {
     const stage = $(".stage");
     let x0 = null, p0 = 0, moved = false, dragEndAt = 0;
+    let ornek = []; // son hareketler: hız hesabı için
     const perPx = () => TN / (innerWidth * 2.4); // ekran genişliği kadar sürükleme ≈ 150°
     stage.addEventListener("pointerdown", (e) => {
       if (e.button !== 0 || state.view !== "facade") return;
       if (isTouch && isFront()) return; // ön cephede parmakla yatay kaydırma var
       if (tourTween) tourTween.kill();
-      x0 = e.clientX; p0 = tour.pos; moved = false;
+      tour.vel = 0;
+      tour.pos = tour.view; // gecikme birikmesin: elin tuttuğu kare gösterilen kare olsun
+      x0 = e.clientX; p0 = tour.pos; moved = false; ornek = [];
     });
     addEventListener("pointermove", (e) => {
       if (x0 === null) return;
@@ -1128,19 +1222,29 @@
       if (!moved && Math.abs(dx) < 6) return;
       if (!moved) { moved = true; dragging = true; stage.classList.add("is-dragging"); $("#drag-hint").classList.remove("is-on"); tourTam(); }
       tour.pos = p0 - dx * perPx();
+      const t = performance.now();
+      ornek.push([t, tour.pos]);
+      while (ornek.length > 2 && t - ornek[0][0] > 100) ornek.shift();
       renderTour();
     });
-    addEventListener("pointerup", () => {
+    const birak = () => {
       if (x0 === null) return;
       x0 = null; dragging = false;
       stage.classList.remove("is-dragging");
       if (!moved) return;
       moved = false; dragEndAt = performance.now();
-      tour.pos = wrap(tour.pos);
-      // Ön cepheye çok yakın bırakıldıysa tam oturt (daireler seçilebilsin)
-      const toFront = Math.min(tour.pos, TN - tour.pos);
-      if (toFront > 0.5 && toFront < TN / 90) tourTo(0); else renderTour();
-    });
+      // Bırakma hızı (kare/ms) → ivme. Duraklayarak bırakılırsa ivme yok.
+      const son = ornek[ornek.length - 1], ilk = ornek[0];
+      tour.vel = 0;
+      if (ornek.length > 1 && dragEndAt - son[0] < 60 && son[0] > ilk[0]) {
+        tour.vel = Math.max(-0.4, Math.min(0.4, (son[1] - ilk[1]) / (son[0] - ilk[0])));
+        if (Math.abs(tour.vel) < 0.02) tour.vel = 0;
+      }
+      if (!tour.vel) tourBitti();
+      renderTour();
+    };
+    addEventListener("pointerup", birak);
+    addEventListener("pointercancel", birak);
     // Sürüklemenin bittiği anda tarayıcının ürettiği tıklama daire açmasın
     stage.addEventListener("click", (e) => { if (performance.now() - dragEndAt < 350) { e.stopPropagation(); e.preventDefault(); } }, true);
   })();

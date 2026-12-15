@@ -112,7 +112,8 @@ http.createServer(async (req, res) => {
     if (!tam.startsWith(KOK + path.sep)) return gonder(res, 403, "Yasak");
     if ((await stat(tam)).isDirectory()) { res.writeHead(301, { Location: url.pathname + "/" }); return res.end(); }
     const veri = await readFile(tam);
-    res.writeHead(200, { "Content-Type": TURLER[path.extname(tam).toLowerCase()] || "application/octet-stream", "Cache-Control": "no-cache" });
+    const uzunOnbellek = /^\/(tur|img)\//.test(yol); // yayındaki _headers ile aynı: 360° kareleri ve görseller önbelleğe alınır
+    res.writeHead(200, { "Content-Type": TURLER[path.extname(tam).toLowerCase()] || "application/octet-stream", "Cache-Control": uzunOnbellek ? "public, max-age=3600" : "no-cache" });
     res.end(veri);
   } catch (e) {
     if (e.code === "ENOENT" || e.code === "EISDIR") return gonder(res, 404, "Bulunamadı");
