@@ -597,29 +597,58 @@
       <div class="pj-cta"><span>${esc(t("proje.cta"))}</span><a class="btn btn--primary btn--wa" href="${waLink(waGenel())}" target="_blank" rel="noopener">${WA_ICON}${esc(t("cta.btn"))}</a><button class="btn" data-pj="katlar">${esc(t("nav.katlar"))}</button></div>`;
   }
 
-  const kt = { blok: P.bloklar[0].id, kat: Math.min(KAT_MAX, 5) };
+  const kt = { blok: P.bloklar[0].id, kat: Math.min(KAT_MAX, 5), sel: null, sadeceBos: false };
+  const katDaireleri = () => units.filter((u) => u.blok === kt.blok && u.kat === kt.kat).sort((x, y) => x.no - y.no);
+  function onizlemeHTML(u) {
+    if (!u) return "";
+    const d = DURUM[u.durum], sold = u.durum === "satildi", g = P.icMekan[0], src = esc(g.src);
+    return `<img class="kt-pv__img" src="${src}-m.webp" alt="" loading="lazy">
+      <div class="kt-pv__body">
+        <div class="u-kicker">${esc(blokAd(u.blok))} · ${t("floorN", { n: u.kat })} <span class="u-status"><i class="dot ${d.cls}"></i>${durumAd(u.durum)}</span></div>
+        <h3 class="kt-pv__title">${t("unit")} <em>${esc(u.id)}</em></h3>
+        <dl class="u-specs"><div><dt>${t("spec.type")}</dt><dd>${esc(term(u.tip))}</dd></div><div><dt>${t("spec.area")}</dt><dd>${m2(u.m2)}</dd></div><div><dt>${t("spec.facing")}</dt><dd>${esc(term(u.cephe))}</dd></div></dl>
+        <button class="btn btn--primary btn--block" data-unit="${esc(u.id)}">${esc(t("katlar.open"))}</button>
+        ${sold ? "" : `<a class="btn btn--block btn--wa" href="${waLink(waDaire(u))}" target="_blank" rel="noopener">${WA_ICON}${esc(t("cta.btn"))}</a>`}
+      </div>`;
+  }
   function katCiz() {
-    const liste = units.filter((u) => u.blok === kt.blok && u.kat === kt.kat).sort((x, y) => x.no - y.no);
-    const bos = liste.filter((u) => u.durum === "satilik").length;
+    let liste = katDaireleri();
+    if (kt.sadeceBos) liste = liste.filter((u) => u.durum === "satilik");
+    if (!kt.sel || !liste.some((u) => u.id === kt.sel)) kt.sel = (liste.find((u) => u.durum === "satilik") || liste[0] || {}).id || null;
+    const tum = katDaireleri(), bos = tum.filter((u) => u.durum === "satilik").length;
     const katlar = [];
     for (let k = KAT_MAX; k >= KAT_MIN; k--) {
       const g = units.filter((u) => u.blok === kt.blok && u.kat === k);
       if (!g.length) continue;
       const b = g.filter((u) => u.durum === "satilik").length;
-      katlar.push(`<button class="kt-floor ${k === kt.kat ? "is-on" : ""}" data-kat="${k}" aria-pressed="${k === kt.kat}" aria-label="${esc(t("katlar.floor", { n: k }))}"><span>${k}</span><i style="--p:${g.length ? Math.round((b / g.length) * 100) : 0}%"></i></button>`);
+      katlar.push(`<button class="kt-floor ${k === kt.kat ? "is-on" : ""}" data-kat="${k}" aria-pressed="${k === kt.kat}" aria-label="${esc(t("katlar.floor", { n: k }))}"><span>${k}</span><small>${b}</small><i style="--p:${g.length ? Math.round((b / g.length) * 100) : 0}%"></i></button>`);
     }
+    const hucre = (u) => `<button class="kt-unit kt-unit--${u.durum} ${u.id === kt.sel ? "is-sel" : ""}" data-unit-pick="${esc(u.id)}" aria-label="${esc(t("unit"))} ${esc(u.id)}, ${esc(term(u.tip))}, ${m2(u.m2)}, ${esc(durumAd(u.durum))}"><i class="dot ${DURUM[u.durum].cls}"></i><b>${u.no}</b><span>${esc(tipKisa(u.tip))}</span><small>${m2(u.m2)}</small></button>`;
+    const yarim = Math.ceil(liste.length / 2);
     $("#katlar-body").innerHTML = `
       <div class="kt-top">
         <div class="chips" role="group" aria-label="${esc(t("katlar.title"))}">${P.bloklar.map((b) => `<button class="chip ${b.id === kt.blok ? "is-active" : ""}" data-blok="${esc(b.id)}" aria-pressed="${b.id === kt.blok}">${esc(L(b.ad))}</button>`).join("")}</div>
-        <div class="kt-step"><button class="icon-btn" data-step="1" aria-label="${esc(t("katlar.up"))}">▲</button><b>${esc(t("katlar.floor", { n: kt.kat }))}</b><button class="icon-btn" data-step="-1" aria-label="${esc(t("katlar.down"))}">▼</button></div>
+        <label class="kt-only"><input type="checkbox" data-only ${kt.sadeceBos ? "checked" : ""}> ${esc(t("katlar.only"))}</label>
+        <div class="kt-step"><button class="icon-btn" data-step="-1" aria-label="${esc(t("katlar.down"))}">▼</button><b>${esc(t("katlar.floor", { n: kt.kat }))}</b><button class="icon-btn" data-step="1" aria-label="${esc(t("katlar.up"))}">▲</button></div>
       </div>
       <div class="kt-wrap">
         <div class="kt-stack" role="group" aria-label="${esc(t("katlar.stack"))}">${katlar.join("")}</div>
         <div class="kt-plan">
-          <p class="kt-count">${esc(t("katlar.count", { n: liste.length, a: bos }))} · <em>${esc(t("katlar.hint"))}</em></p>
-          <div class="kt-units">${liste.map((u) => `<button class="kt-unit kt-unit--${u.durum}" data-unit="${esc(u.id)}" aria-label="${esc(t("unit"))} ${esc(u.id)}, ${esc(term(u.tip))}, ${m2(u.m2)}, ${esc(durumAd(u.durum))}"><b>${u.no}</b><span>${esc(tipKisa(u.tip))}</span><small>${m2(u.m2)}</small><i class="dot ${DURUM[u.durum].cls}"></i></button>`).join("")}</div>
+          <p class="kt-count">${esc(t("katlar.count", { n: tum.length, a: bos }))}</p>
+          <div class="kt-map">
+            <div class="kt-row">${liste.slice(0, yarim).map(hucre).join("")}</div>
+            <div class="kt-corridor"><span>${esc(t("katlar.corridor"))}</span></div>
+            <div class="kt-row">${liste.slice(yarim).map(hucre).join("")}</div>
+          </div>
+          <div class="kt-legend"><span><i class="dot dot--available"></i>${esc(durumAd("satilik"))}</span><span><i class="dot dot--option"></i>${esc(durumAd("opsiyon"))}</span><span><i class="dot dot--sold"></i>${esc(durumAd("satildi"))}</span></div>
         </div>
+        <aside class="kt-pv" id="kt-pv">${onizlemeHTML(byId.get(kt.sel))}</aside>
       </div>`;
+  }
+  function katOnizle(id) {
+    kt.sel = id;
+    $$("#katlar-body .kt-unit").forEach((b) => b.classList.toggle("is-sel", b.dataset.unitPick === id));
+    $("#kt-pv").innerHTML = onizlemeHTML(byId.get(id));
   }
   $$(".seg__btn--open").forEach((b) => b.addEventListener("click", () => {
     if (b.dataset.open === "proje") projeCiz(); else katCiz();
@@ -629,19 +658,28 @@
     const b = e.target.closest("[data-pj]");
     if (b) { closeLayer("proje"); katCiz(); openLayer("katlar"); }
   });
-  $("#katlar-body").addEventListener("click", (e) => {
-    const k = e.target.closest("[data-kat]"), bl = e.target.closest("[data-blok]"), st = e.target.closest("[data-step]"), un = e.target.closest("[data-unit]");
-    if (k) kt.kat = +k.dataset.kat;
-    else if (bl) kt.blok = bl.dataset.blok;
-    else if (st) kt.kat = Math.min(KAT_MAX, Math.max(KAT_MIN, kt.kat + +st.dataset.step));
-    else if (un) { closeLayer("katlar"); return openUnit(un.dataset.unit, { scroll: true }); }
-    else return;
-    // seçili blokta bu kat yoksa en yakın var olan kata in
+  function katDegis(k) {
+    kt.kat = Math.min(KAT_MAX, Math.max(KAT_MIN, k));
     if (!units.some((u) => u.blok === kt.blok && u.kat === kt.kat)) {
       const ks = units.filter((u) => u.blok === kt.blok).map((u) => u.kat);
       kt.kat = ks.reduce((p, c) => (Math.abs(c - kt.kat) < Math.abs(p - kt.kat) ? c : p), ks[0]);
     }
-    katCiz();
+    kt.sel = null; katCiz();
+  }
+  $("#katlar-body").addEventListener("click", (e) => {
+    const k = e.target.closest("[data-kat]"), bl = e.target.closest("[data-blok]"), st = e.target.closest("[data-step]"), un = e.target.closest("[data-unit]"), pk = e.target.closest("[data-unit-pick]");
+    if (un) { closeLayer("katlar"); return openUnit(un.dataset.unit, { scroll: true }); }
+    if (pk) return katOnizle(pk.dataset.unitPick);
+    if (k) katDegis(+k.dataset.kat);
+    else if (bl) { kt.blok = bl.dataset.blok; katDegis(kt.kat); }
+    else if (st) katDegis(kt.kat + +st.dataset.step);
+  });
+  $("#katlar-body").addEventListener("change", (e) => { if (e.target.matches("[data-only]")) { kt.sadeceBos = e.target.checked; katCiz(); } });
+  $("#katlar-body").addEventListener("mouseover", (e) => { const pk = e.target.closest("[data-unit-pick]"); if (pk && pk.dataset.unitPick !== kt.sel) katOnizle(pk.dataset.unitPick); });
+  document.addEventListener("keydown", (e) => {
+    if ($("#katlar").hidden || e.target.closest?.("input, textarea, select")) return;
+    if (e.key === "ArrowUp") { e.preventDefault(); katDegis(kt.kat + 1); }
+    if (e.key === "ArrowDown") { e.preventDefault(); katDegis(kt.kat - 1); }
   });
 
   // ---------- Karşılaştırma ----------
