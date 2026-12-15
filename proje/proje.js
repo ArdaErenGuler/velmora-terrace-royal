@@ -149,6 +149,34 @@ window.PROJE = {
     { src: "img/i3", ad: { tr: "Yatak odası", en: "Bedroom", ru: "Спальня" } },
   ],
 
+  // ---------- Proje tanıtımı ("Proje" sekmesi) ----------
+  // ⚠ ÖRNEK METİNLER: gerçek proje bilgisiyle değiştirin. ikon: deniz | havuz | spa | spor | cocuk | park | guvenlik | otopark | plaj | resepsiyon | bahce | akilli | peyzaj | kafe
+  tanitim: {
+    baslik: { tr: "Denize bakan teraslı yaşam", en: "Sea-view terrace living", ru: "Жизнь с террасой и видом на море" },
+    metin: {
+      tr: "Velmora Terrace Royal, Antalya sahilinde iki blokta toplanan teraslı konutlardan oluşur. Geniş balkonlar, deniz manzarası ve tam donanımlı ortak alanlarla günlük yaşamı tatile çevirir.",
+      en: "Velmora Terrace Royal brings terraced homes together in two blocks on the Antalya coast. Wide balconies, sea views and fully equipped shared areas turn everyday life into a holiday.",
+      ru: "Velmora Terrace Royal — террасные резиденции в двух корпусах на побережье Антальи. Просторные балконы, вид на море и полностью оснащённая инфраструктура превращают будни в отдых.",
+    },
+  },
+  ozellikler: [
+    { ikon: "deniz", ad: { tr: "Deniz manzarası", en: "Sea views", ru: "Вид на море" }, aciklama: { tr: "Konutların çoğu denize bakar.", en: "Most homes face the sea.", ru: "Большинство квартир с видом на море." } },
+    { ikon: "plaj", ad: { tr: "Sahile yürüyüş", en: "Steps from the beach", ru: "Рядом с пляжем" }, aciklama: { tr: "Sahil yürüyüş yolu 1 dakika.", en: "The seafront promenade is 1 minute away.", ru: "До набережной 1 минута." } },
+    { ikon: "akilli", ad: { tr: "Akıllı ev", en: "Smart home", ru: "Умный дом" }, aciklama: { tr: "Aydınlatma, iklim ve güvenlik tek uygulamada.", en: "Lighting, climate and security in one app.", ru: "Свет, климат и безопасность в одном приложении." } },
+    { ikon: "peyzaj", ad: { tr: "Teraslı cephe", en: "Terraced facade", ru: "Террасный фасад" }, aciklama: { tr: "Yeşil teraslar cepheyi bahçeye çevirir.", en: "Green terraces turn the facade into a garden.", ru: "Зелёные террасы превращают фасад в сад." } },
+  ],
+  ortakAlanlar: [
+    { ikon: "havuz", ad: { tr: "Açık ve kapalı havuz", en: "Indoor & outdoor pools", ru: "Открытый и закрытый бассейны" } },
+    { ikon: "spa", ad: { tr: "Spa ve hamam", en: "Spa & hammam", ru: "Спа и хаммам" } },
+    { ikon: "spor", ad: { tr: "Spor salonu", en: "Fitness centre", ru: "Тренажёрный зал" } },
+    { ikon: "cocuk", ad: { tr: "Çocuk oyun alanı", en: "Children's play area", ru: "Детская площадка" } },
+    { ikon: "bahce", ad: { tr: "Peyzajlı bahçeler", en: "Landscaped gardens", ru: "Ландшафтные сады" } },
+    { ikon: "kafe", ad: { tr: "Kafe ve lounge", en: "Café & lounge", ru: "Кафе и лаунж" } },
+    { ikon: "guvenlik", ad: { tr: "7/24 güvenlik", en: "24/7 security", ru: "Охрана 24/7" } },
+    { ikon: "otopark", ad: { tr: "Kapalı otopark", en: "Covered parking", ru: "Крытая парковка" } },
+    { ikon: "resepsiyon", ad: { tr: "Resepsiyon ve concierge", en: "Reception & concierge", ru: "Ресепшен и консьерж" } },
+  ],
+
   // ---------- 360° tur ----------
   // Kareler: tur/d/0000.webp… (masaüstü) ve tur/m/0000.webp… (telefon). Kare 0 = ön cephe.
   tur: {

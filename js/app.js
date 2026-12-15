@@ -199,6 +199,8 @@
     applyFilter();
     if (state.active) $("#panel-body").innerHTML = unitHTML(byId.get(state.active));
     if (!$("#compare").hidden) renderCompare();
+    if (!$("#proje").hidden) projeCiz();
+    if (!$("#katlar").hidden) katCiz();
     tourUI();
   }
 
@@ -404,7 +406,7 @@
   $$(".modal, .lightbox").forEach((m) => m.addEventListener("click", (e) => { if (e.target === m) closeLayer(m.id); }));
   document.addEventListener("keydown", (e) => {
     if (e.key !== "Escape") return;
-    for (const id of ["kvkk", "lightbox", "video-box", "contact", "compare", "panel", "filters"]) if (!$("#" + id).hidden) return closeLayer(id);
+    for (const id of ["kvkk", "lightbox", "video-box", "contact", "compare", "proje", "katlar", "panel", "filters"]) if (!$("#" + id).hidden) return closeLayer(id);
   });
 
   $("#btn-filter").addEventListener("click", () => {
@@ -543,6 +545,91 @@
     $("#result-list").innerHTML = favs.length
       ? favs.map(rowHTML).join("")
       : `<li class="empty">${t("favHelp")}</li>`;
+  });
+
+  // ---------- Proje tanıtımı ve kat planı ----------
+  const IKON = {
+    deniz: "M3 15c2.2 0 2.2-1.6 4.5-1.6S9.700 15 12 15s2.300-1.600 4.500-1.600S18.800 15 21 15M3 19c2.200 0 2.200-1.600 4.500-1.600S9.700 19 12 19s2.300-1.600 4.500-1.600S18.800 19 21 19M12 4v6M8.500 7.500 12 10l3.500-2.500",
+    plaj: "M4 19h16M12 19V9M5 11a7 7 0 0 1 14 0Z",
+    akilli: "M4 11l8-6 8 6v8H4ZM9 19v-5h6v5M8 9.500c2.500-2 5.500-2 8 0",
+    peyzaj: "M12 21v-7M12 14c-4 0-6-2.500-6-6 4 0 6 2 6 6Zm0 0c4 0 6-2.500 6-6-4 0-6 2-6 6ZM5 21h14",
+    havuz: "M4 17c1.500 0 1.500-1 3-1s1.500 1 3 1 1.500-1 3-1 1.500 1 3 1 1.500-1 4-1M8 14V6a2 2 0 0 1 4 0M14 14V6a2 2 0 0 1 4 0M8 9h6",
+    spa: "M12 20c-4-1.500-6-4.500-6-8 3 0 5 1.500 6 4 1-2.500 3-4 6-4 0 3.500-2 6.500-6 8ZM12 12c-1.500-2-1.500-5 0-8 1.500 3 1.500 6 0 8Z",
+    spor: "M3 10v4M6 8v8M18 8v8M21 10v4M6 12h12",
+    cocuk: "M12 4a2.500 2.500 0 1 1 0 5 2.500 2.500 0 0 1 0-5ZM6 20l2-7h8l2 7M9 13l-3-3M15 13l3-3",
+    bahce: "M5 20c0-9 6-14 14-14 0 8-5 14-14 14ZM5 20c2-4 5-7 9-9",
+    kafe: "M5 9h11v5a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4ZM16 10h2a2 2 0 0 1 0 4h-2M8 4v2M12 4v2",
+    guvenlik: "M12 3l7 3v6c0 4.500-3 7.500-7 9-4-1.500-7-4.500-7-9V6ZM9 12l2 2 4-4",
+    otopark: "M5 4h14v16H5ZM10 16V8h3a2.500 2.500 0 0 1 0 5h-3",
+    resepsiyon: "M4 17h16M6 17a6 6 0 0 1 12 0M12 8V6M10 6h4",
+  };
+  const ikon = (k) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${IKON[k] || IKON.peyzaj}"/></svg>`;
+
+  function projeCiz() {
+    const kat = KAT_MAX, bos = units.filter((u) => u.durum === "satilik").length;
+    const stat = (n, l) => `<div class="pj-stat"><b>${n}</b><span>${esc(t(l))}</span></div>`;
+    const tipler = [...new Set(units.map((u) => u.tip))].sort();
+    const satir = tipler.map((tp) => {
+      const g = units.filter((u) => u.tip === tp), [lo, hi] = [Math.min(...g.map((u) => u.m2)), Math.max(...g.map((u) => u.m2))];
+      return `<tr><th>${esc(tipKisa(tp))}</th><td>${g.length}</td><td>${lo === hi ? m2(lo) : `${lo}–${hi} ${t("m2")}`}</td><td>${g.filter((u) => u.durum === "satilik").length}</td></tr>`;
+    }).join("");
+    $("#proje-body").innerHTML = `
+      <div class="pj-hero"><h3>${esc(L(P.tanitim.baslik))}</h3><p>${esc(L(P.tanitim.metin))}</p></div>
+      <div class="pj-stats">${stat(units.length, "proje.stat.units")}${stat(P.bloklar.length, "proje.stat.blocks")}${stat(kat, "proje.stat.floors")}${stat(`${m2a}–${m2b}`, "proje.stat.area")}${stat(bos, "proje.stat.avail")}</div>
+      <h4 class="pj-h">${esc(t("proje.features"))}</h4>
+      <div class="pj-grid">${(P.ozellikler || []).map((f) => `<div class="pj-card">${ikon(f.ikon)}<b>${esc(L(f.ad))}</b><span>${esc(L(f.aciklama))}</span></div>`).join("")}</div>
+      <h4 class="pj-h">${esc(t("proje.amenities"))}</h4>
+      <div class="pj-grid pj-grid--sm">${(P.ortakAlanlar || []).map((f) => `<div class="pj-card pj-card--sm">${ikon(f.ikon)}<b>${esc(L(f.ad))}</b></div>`).join("")}</div>
+      <h4 class="pj-h">${esc(t("proje.types"))}</h4>
+      <table class="cmp pj-types"><thead><tr><th>${esc(t("proje.col.type"))}</th><th>${esc(t("proje.col.count"))}</th><th>${esc(t("proje.col.area"))}</th><th>${esc(t("proje.col.avail"))}</th></tr></thead><tbody>${satir}</tbody></table>
+      <div class="pj-cta"><span>${esc(t("proje.cta"))}</span><a class="btn btn--primary btn--wa" href="${waLink(waGenel())}" target="_blank" rel="noopener">${WA_ICON}${esc(t("cta.btn"))}</a><button class="btn" data-pj="katlar">${esc(t("nav.katlar"))}</button></div>`;
+  }
+
+  const kt = { blok: P.bloklar[0].id, kat: Math.min(KAT_MAX, 5) };
+  function katCiz() {
+    const liste = units.filter((u) => u.blok === kt.blok && u.kat === kt.kat).sort((x, y) => x.no - y.no);
+    const bos = liste.filter((u) => u.durum === "satilik").length;
+    const katlar = [];
+    for (let k = KAT_MAX; k >= KAT_MIN; k--) {
+      const g = units.filter((u) => u.blok === kt.blok && u.kat === k);
+      if (!g.length) continue;
+      const b = g.filter((u) => u.durum === "satilik").length;
+      katlar.push(`<button class="kt-floor ${k === kt.kat ? "is-on" : ""}" data-kat="${k}" aria-pressed="${k === kt.kat}" aria-label="${esc(t("katlar.floor", { n: k }))}"><span>${k}</span><i style="--p:${g.length ? Math.round((b / g.length) * 100) : 0}%"></i></button>`);
+    }
+    $("#katlar-body").innerHTML = `
+      <div class="kt-top">
+        <div class="chips" role="group" aria-label="${esc(t("katlar.title"))}">${P.bloklar.map((b) => `<button class="chip ${b.id === kt.blok ? "is-active" : ""}" data-blok="${esc(b.id)}" aria-pressed="${b.id === kt.blok}">${esc(L(b.ad))}</button>`).join("")}</div>
+        <div class="kt-step"><button class="icon-btn" data-step="1" aria-label="${esc(t("katlar.up"))}">▲</button><b>${esc(t("katlar.floor", { n: kt.kat }))}</b><button class="icon-btn" data-step="-1" aria-label="${esc(t("katlar.down"))}">▼</button></div>
+      </div>
+      <div class="kt-wrap">
+        <div class="kt-stack" role="group" aria-label="${esc(t("katlar.stack"))}">${katlar.join("")}</div>
+        <div class="kt-plan">
+          <p class="kt-count">${esc(t("katlar.count", { n: liste.length, a: bos }))} · <em>${esc(t("katlar.hint"))}</em></p>
+          <div class="kt-units">${liste.map((u) => `<button class="kt-unit kt-unit--${u.durum}" data-unit="${esc(u.id)}" aria-label="${esc(t("unit"))} ${esc(u.id)}, ${esc(term(u.tip))}, ${m2(u.m2)}, ${esc(durumAd(u.durum))}"><b>${u.no}</b><span>${esc(tipKisa(u.tip))}</span><small>${m2(u.m2)}</small><i class="dot ${DURUM[u.durum].cls}"></i></button>`).join("")}</div>
+        </div>
+      </div>`;
+  }
+  $$(".seg__btn--open").forEach((b) => b.addEventListener("click", () => {
+    if (b.dataset.open === "proje") projeCiz(); else katCiz();
+    openLayer(b.dataset.open);
+  }));
+  $("#proje-body").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-pj]");
+    if (b) { closeLayer("proje"); katCiz(); openLayer("katlar"); }
+  });
+  $("#katlar-body").addEventListener("click", (e) => {
+    const k = e.target.closest("[data-kat]"), bl = e.target.closest("[data-blok]"), st = e.target.closest("[data-step]"), un = e.target.closest("[data-unit]");
+    if (k) kt.kat = +k.dataset.kat;
+    else if (bl) kt.blok = bl.dataset.blok;
+    else if (st) kt.kat = Math.min(KAT_MAX, Math.max(KAT_MIN, kt.kat + +st.dataset.step));
+    else if (un) { closeLayer("katlar"); return openUnit(un.dataset.unit, { scroll: true }); }
+    else return;
+    // seçili blokta bu kat yoksa en yakın var olan kata in
+    if (!units.some((u) => u.blok === kt.blok && u.kat === kt.kat)) {
+      const ks = units.filter((u) => u.blok === kt.blok).map((u) => u.kat);
+      kt.kat = ks.reduce((p, c) => (Math.abs(c - kt.kat) < Math.abs(p - kt.kat) ? c : p), ks[0]);
+    }
+    katCiz();
   });
 
   // ---------- Karşılaştırma ----------
@@ -723,10 +810,10 @@
   $("#f-marketing-wrap").hidden = F.pazarlamaOnayi === false;
 
   // ---------- Görünüm / ışık / müsaitlik ----------
-  $$(".seg__btn").forEach((b) => b.addEventListener("click", () => setView(b.dataset.view)));
+  $$(".seg__btn[data-view]").forEach((b) => b.addEventListener("click", () => setView(b.dataset.view)));
   function setView(v) {
     state.view = v;
-    $$(".seg__btn").forEach((b) => b.classList.toggle("is-active", b.dataset.view === v));
+    $$(".seg__btn[data-view]").forEach((b) => b.classList.toggle("is-active", b.dataset.view === v));
     if (v === "aerial" && !$("#img-aerial").getAttribute("src")) $("#img-aerial").src = P.havadan.gorsel;
     const scene = $("#scroller"), aerial = $("#aerial");
     const show = v === "facade" ? scene : aerial, hide = v === "facade" ? aerial : scene;
