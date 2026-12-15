@@ -436,6 +436,17 @@
     if (hasGsap && !reduced) gsap.from($$("#panel-body > *"), { y: 14, opacity: 0, duration: 0.5, stagger: 0.04, ease: "expo.out" });
   }
 
+  // İç mekân gezgini: büyük görsel, oklarla oda oda ilerleme, küçük resimlerle atlama
+  function viewerHTML(n) {
+    const list = P.icMekan, g = list[n], ad = L(g.ad), src = esc(g.src);
+    return `<div class="viewer" data-n="${n}">
+      <button class="viewer__main" data-img="${src}.webp" data-alt="${esc(t("img.alt", { ad }))}" aria-label="${esc(t("img.enlarge", { ad }))}"><img src="${src}-m.webp" alt="${esc(t("img.alt", { ad }))}"><span class="viewer__cap">${esc(ad)} <i>${n + 1}/${list.length}</i></span></button>
+      <button class="viewer__nav viewer__nav--prev" data-vstep="-1" aria-label="${esc(L(list[(n + list.length - 1) % list.length].ad))}">‹</button>
+      <button class="viewer__nav viewer__nav--next" data-vstep="1" aria-label="${esc(L(list[(n + 1) % list.length].ad))}">›</button>
+      <div class="viewer__thumbs">${list.map((x, k) => `<button class="${k === n ? "is-on" : ""}" data-vgo="${k}" aria-label="${esc(L(x.ad))}"><img src="${esc(x.src)}-t.webp" alt=""></button>`).join("")}</div>
+    </div>`;
+  }
+
   function unitHTML(u) {
     const d = DURUM[u.durum];
     const fav = state.favs.has(u.id);
@@ -462,13 +473,7 @@
            </div>`}
       <div class="u-section"><h3>${t("sec.plan")}</h3><div class="plan">${planSVG(u, t, term)}</div></div>
       ${manzaraHTML(u)}
-      <div class="u-section"><h3>${t("sec.interior")}</h3>
-        <div class="gallery">${P.icMekan.map((g) => {
-          const ad = esc(L(g.ad)), src = esc(g.src);
-          return `<button data-img="${src}.webp" data-alt="${esc(t("img.alt", { ad: L(g.ad) }))}" aria-label="${esc(t("img.enlarge", { ad: L(g.ad) }))}"><img src="${src}-t.webp" srcset="${src}-t.webp 480w, ${src}-m.webp 1200w" sizes="(max-width:760px) 60vw, 260px" alt="${esc(t("img.alt", { ad: L(g.ad) }))}" loading="lazy"><span>${ad}</span></button>`;
-        }).join("")}
-        </div>
-      </div>
+      <div class="u-section"><h3>${t("sec.interior")}</h3>${viewerHTML(0)}</div>
       <div class="u-actions">
         <button class="btn ${fav ? "is-on" : ""}" data-act="fav" aria-pressed="${fav}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.1A4.4 4.4 0 0 1 12 7.6a4.4 4.4 0 0 1 7.5 2.8c0 5.5-7.5 10.1-7.5 10.1Z"/></svg>${fav ? t("act.favOn") : t("act.fav")}</button>
         <button class="btn ${cmp ? "is-on" : ""}" data-act="cmp" aria-pressed="${cmp}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4v16M16 4v16M3 8h10M11 16h10"/></svg>${cmp ? t("act.cmpOn") : t("act.cmp")}</button>
@@ -501,6 +506,13 @@
   }
 
   $("#panel-body").addEventListener("click", (e) => {
+    const vgo = e.target.closest("[data-vgo], [data-vstep]");
+    if (vgo) {
+      const v = vgo.closest(".viewer"), len = P.icMekan.length, cur = +v.dataset.n;
+      const n = vgo.dataset.vgo !== undefined ? +vgo.dataset.vgo : (cur + +vgo.dataset.vstep + len) % len;
+      v.outerHTML = viewerHTML(n);
+      return;
+    }
     const img = e.target.closest("[data-img]");
     if (img) {
       $("#lightbox-img").src = img.dataset.img; $("#lightbox-img").alt = img.dataset.alt;
