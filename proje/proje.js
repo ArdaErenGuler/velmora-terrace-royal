@@ -152,10 +152,11 @@ window.PROJE = {
   // ---------- 360° tur ----------
   // Kareler: tur/d/0000.webp… (masaüstü) ve tur/m/0000.webp… (telefon). Kare 0 = ön cephe.
   tur: {
-    klasor: "tur/20261215", // iyileştirilmiş kareler (araclar/tur-iyilestir.py). Eski ham kareler: "tur" / 748 kare
-    kare: 583,
+    klasor: "tur/v2", // Tula düzeni (araclar/tur-iyilestir.py): 144 kare, 8 keskin durak. Ham kareler: "tur" / 748 kare
+    kare: 144,
+    durakAra: 18, // her 18. kare durak: pusuladaki 8 yönle eşleşir; durakta keskin kare (dh/, mh/) görünür
     // Bu kareden önce kötü karelerin çıkarıldığı bir aralık var; oynatıcı iki yanı kısa bir çapraz geçişle birleştirir.
-    kesit: [314],
+    kesit: [78],
     pusulaEtiketi: { tr: "deniz", en: "sea", ru: "море" }, // pusulada ön cephenin baktığı yön
     duraklar: [
       { derece: 0, ad: { tr: "Ön cephe · deniz", en: "Front facade · sea", ru: "Главный фасад · море" } },

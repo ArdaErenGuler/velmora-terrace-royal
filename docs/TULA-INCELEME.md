@@ -52,3 +52,11 @@ Adres adresine `controlPoint=35` gibi parametre yazılıyor; durak adres çubuğ
 - Tula'nın kare dizisinin hangi araçla üretildiğini bilmiyoruz; yalnızca çıktısını ölçtük.
 - Bu ölçümler tek bir sayfa ve tek bir tur (Vexos_General) üzerinden; diğer turlar farklı olabilir.
 - Netlik kıyası ekran görüntüsüyle değil dosya boyutu ve çözünürlüğüyle yapıldı; gerçek cihazda yan yana bakmak gerekir.
+
+## Uygulandı (15 Aralık, aynı gün)
+
+- Kare seti Tula düzenine çevrildi: 144 kare (≈20 MB masaüstü, ≈11 MB telefon), 8 keskin durak (`dh/`, `mh/`). Betik: `araclar/tur-iyilestir.py` (`--kare 144 --durak 18`).
+- Oynatıcı: düğme/ok/klavye durak durak gider, sürükleme bırakılınca (hızlı savurma bir sonraki, yavaş bırakma en yakın) duraga oturur; durakta keskin kare 220 ms'de belirir; tüm kareler açılıştan sonra indirilir (yüzde göstergesi).
+- Eski ham kareler (`tur/d`, `tur/m`, 748 kare) ve ara set (`tur/20261215`) depodan çıkarıldı; `main` dalında ve geçmişte duruyor. Betiği yeniden çalıştırmak için: `git show ce319ed:tur/...` ile geri alınabilir.
+- Ölçüm (1280×720): masaüstünde indirme 20,5 MB, 8 adımda tam tur sorunsuz; bir kez 140 ms'lik takılma (ön cepheye dönerken sahne değişimi).
+- Kalan sınır: kaynak 720p yapay zekâ videosu. Gerçek render gelince `docs/RENDER-ISTEK-LISTESI.md`'deki yörünge karesiyle aynı betik yeniden çalıştırılır.
